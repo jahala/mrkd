@@ -1,0 +1,5 @@
+# Cargo keeps a full copy of every dependency for each target it is asked
+# for, and "no target" counts as one of its own. Named here, a build and a
+# test share a copy, whoever runs them.
+[build]
+target = "aarch64-apple-darwin"

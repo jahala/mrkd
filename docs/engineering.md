@@ -20,6 +20,8 @@
 
 `scripts/build-mermaid.sh` has to run once before any of them.
 
+Run Rust commands from inside the repository, and with `--release`. `.cargo/config.toml` then makes builds and tests share one copy of the dependencies. Each other combination adds about a gigabyte.
+
 - Write the failing test first.
 - A test that needs a document, a window or settings starts from `DocumentTestCase`. It gives each test its own folder and its own settings, so no test reads or changes the settings of the person running it.
 - Wait for the thing itself with `waitUntil`, never for a time.
