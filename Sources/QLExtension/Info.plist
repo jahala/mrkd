@@ -30,11 +30,7 @@
             <array>
                 <string>net.daringfireball.markdown</string>
                 <string>net.ia.markdown</string>
-                <string>com.unknown.md</string>
-                <string>dyn.ah62d4rv4ge8043a</string>
-                <string>dyn.ah62d4rv4ge80c6xq</string>
-                <string>dyn.ah62d4rv4ge80c65u</string>
-                <string>dyn.ah62d4rv4ge80e2pw</string>
+                <string>com.mrkd.markdown</string>
             </array>
             <key>QLSupportsSearchableItems</key>
             <true/>

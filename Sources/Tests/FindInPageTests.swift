@@ -7,88 +7,11 @@ import AppKit
 /// window, the same way `LiveReloadTests` does it, because the find bar
 /// lives in the scroll view and the reading position depends on geometry.
 @MainActor
-final class FindInPageTests: XCTestCase {
+final class FindInPageTests: DocumentTestCase {
 
-    private var tempDir: URL!
-    private var windows: [NSWindow] = []
-    private var savedFindString: String?
-    private var savedTheme: String?
-    private var savedDefaultsTheme: Any?
-    private var savedAppAppearance: NSAppearance?
-
-    private static let appID = "com.mrkd.app" as CFString
-
-    override func setUp() async throws {
-        // Bring the shared application up before anything reads `NSApp`;
-        // these tests can be the first thing to run in the process.
-        _ = NSApplication.shared
-        tempDir = URL(fileURLWithPath: NSTemporaryDirectory())
-            .appendingPathComponent("mrkd-find-\(UUID().uuidString)")
-        try FileManager.default.createDirectory(at: tempDir, withIntermediateDirectories: true)
-        // Searching writes the machine's shared find string; put it back.
-        savedFindString = NSPasteboard(name: .find).string(forType: .string)
-        savedTheme = CFPreferencesCopyAppValue("selectedTheme" as CFString, Self.appID) as? String
-        savedDefaultsTheme = UserDefaults.standard.object(forKey: "selectedTheme")
-        savedAppAppearance = NSApp.appearance
-    }
-
-    override func tearDown() async throws {
-        for window in windows { window.contentViewController = nil }
-        windows.removeAll()
-        let pasteboard = NSPasteboard(name: .find)
-        pasteboard.clearContents()
-        if let savedFindString { pasteboard.setString(savedFindString, forType: .string) }
-        CFPreferencesSetAppValue(
-            "selectedTheme" as CFString,
-            savedTheme as CFPropertyList?,
-            Self.appID
-        )
-        CFPreferencesAppSynchronize(Self.appID)
-        UserDefaults.standard.set(savedDefaultsTheme, forKey: "selectedTheme")
-        NSApp.appearance = savedAppAppearance
-        try? FileManager.default.removeItem(at: tempDir)
-    }
+    override var usesFindPasteboard: Bool { true }
 
     // MARK: - Helpers
-
-    private func writeFixture(name: String, contents: String) throws -> URL {
-        let url = tempDir.appendingPathComponent(name)
-        try contents.write(to: url, atomically: true, encoding: .utf8)
-        return url
-    }
-
-    @discardableResult
-    private func waitUntil(timeout: TimeInterval = 6, _ condition: () -> Bool) -> Bool {
-        let deadline = Date().addingTimeInterval(timeout)
-        while Date() < deadline {
-            if condition() { return true }
-            RunLoop.current.run(mode: .default, before: Date().addingTimeInterval(0.01))
-        }
-        return condition()
-    }
-
-    private func textView(in view: NSView) -> NSTextView? {
-        if let textView = view as? NSTextView { return textView }
-        for subview in view.subviews {
-            if let found = textView(in: subview) { return found }
-        }
-        return nil
-    }
-
-    private func makeController(for url: URL) -> MarkdownViewController {
-        let window = NSWindow(
-            contentRect: NSRect(x: 0, y: 0, width: 1000, height: 800),
-            styleMask: [.titled, .resizable],
-            backing: .buffered,
-            defer: false
-        )
-        let vc = MarkdownViewController(fileURL: url)
-        window.contentViewController = vc
-        window.setContentSize(NSSize(width: 1000, height: 800))
-        window.layoutIfNeeded()
-        windows.append(window)
-        return vc
-    }
 
     /// Occurrences of `needle`, worked out independently of the code under
     /// test so the expectations are not written by the implementation.
@@ -125,9 +48,8 @@ final class FindInPageTests: XCTestCase {
         vc.findNext(nil)
     }
 
-    private func setTheme(_ name: String) {
-        CFPreferencesSetAppValue("selectedTheme" as CFString, name as CFString, Self.appID)
-        CFPreferencesAppSynchronize(Self.appID)
+    private func isFindBarVisible(in vc: MarkdownViewController) -> Bool {
+        first(DocumentView.self, in: vc.view)?.scrollView.isFindBarVisible ?? false
     }
 
     private func commandF(in window: NSWindow) -> NSEvent {
@@ -183,7 +105,7 @@ final class FindInPageTests: XCTestCase {
 
     func testFindBarFollowsTheDocumentThemeNotTheWindow() throws {
         let url = try writeFixture(name: "themed.md", contents: "# Doc\n\nbody text\n")
-        setTheme("Catppuccin Mocha")
+        themes.selectedThemeName = "Catppuccin Mocha"
         let vc = makeController(for: url)
         guard let textView = textView(in: vc.view) else {
             return XCTFail("controller did not build its text view")
@@ -207,7 +129,7 @@ final class FindInPageTests: XCTestCase {
 
         // And the other way round, so this cannot pass by accident on a
         // machine that happens to be in dark mode.
-        vc.findController.applyTheme(GitHubLight())
+        vc.findController.applyTheme(Theme(.gitHubLight))
         XCTAssertEqual(
             bar.effectiveAppearance.bestMatch(from: [.aqua, .darkAqua]),
             .aqua,
@@ -219,7 +141,7 @@ final class FindInPageTests: XCTestCase {
         // Resolve GitHub to its light variant deterministically, whatever
         // the machine is set to.
         NSApp.appearance = NSAppearance(named: .aqua)
-        setTheme("GitHub")
+        themes.selectedThemeName = "GitHub"
         let url = try writeFixture(name: "retheme.md", contents: "# Doc\n\nbody text\n")
         let vc = makeController(for: url)
         guard let textView = textView(in: vc.view) else {
@@ -237,7 +159,7 @@ final class FindInPageTests: XCTestCase {
         // Switching to a dark theme with the bar already open has to
         // repaint it; a light bar over a dark document is the bug.
         let backgroundBefore = textView.backgroundColor
-        ThemeManager.shared.selectedThemeName = "Catppuccin Mocha"
+        themes.selectedThemeName = "Catppuccin Mocha"
         XCTAssertTrue(
             waitUntil { textView.backgroundColor != backgroundBefore },
             "the theme change never re-rendered"
@@ -303,7 +225,7 @@ final class FindInPageTests: XCTestCase {
                       "initial render never completed")
 
         vc.showFindBar(nil)
-        XCTAssertTrue(waitUntil { vc.findController.isFindBarVisible }, "the find bar never appeared")
+        XCTAssertTrue(waitUntil { isFindBarVisible(in: vc) }, "the find bar never appeared")
 
         // Incremental searching selects as the reader types; the selection
         // on screen while the bar is open belongs to the search.
@@ -331,7 +253,7 @@ final class FindInPageTests: XCTestCase {
                       "initial render never completed")
 
         search("needle", in: vc, textView: textView)
-        XCTAssertFalse(vc.findController.isFindBarVisible, "this flow never opens the bar")
+        XCTAssertFalse(isFindBarVisible(in: vc), "this flow never opens the bar")
 
         // Having searched, the reader now drags a selection of their own.
         // That is work in progress again, and it must hold the reload back
@@ -354,7 +276,7 @@ final class FindInPageTests: XCTestCase {
     }
 
     func testChangingTheThemeKeepsTheFindMatch() throws {
-        setTheme("GitHub")
+        themes.selectedThemeName = "GitHub"
         let url = try writeFixture(
             name: "rerender.md",
             contents: "# Doc\n\n\(filler)\nneedle one\n\n\(filler)\nneedle two\n"
@@ -373,7 +295,7 @@ final class FindInPageTests: XCTestCase {
 
         // A theme change replaces the text storage exactly as a reload does.
         let backgroundBefore = textView.backgroundColor
-        ThemeManager.shared.selectedThemeName = "Catppuccin Mocha"
+        themes.selectedThemeName = "Catppuccin Mocha"
         XCTAssertTrue(
             waitUntil { textView.backgroundColor != backgroundBefore },
             "the theme change never re-rendered"
@@ -403,7 +325,7 @@ final class FindInPageTests: XCTestCase {
             window.performKeyEquivalent(with: event),
             "in the app Cmd-F belongs to the Edit menu, not to the view hierarchy"
         )
-        XCTAssertFalse(vc.findController.isFindBarVisible)
+        XCTAssertFalse(isFindBarVisible(in: vc))
 
         // The Quick Look preview has no menu bar and opts in.
         vc.handlesFindKeyEquivalents = true
@@ -411,6 +333,6 @@ final class FindInPageTests: XCTestCase {
             window.performKeyEquivalent(with: event),
             "a host without a menu bar must be able to open the find bar with Cmd-F"
         )
-        XCTAssertTrue(waitUntil { vc.findController.isFindBarVisible })
+        XCTAssertTrue(waitUntil { isFindBarVisible(in: vc) })
     }
 }

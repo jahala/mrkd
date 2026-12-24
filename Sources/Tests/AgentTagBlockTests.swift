@@ -8,7 +8,7 @@ final class AgentTagBlockTests: XCTestCase {
 
     // MARK: - Helpers
 
-    private func render(_ markdown: String, theme: Theme = DefaultTheme()) -> NSAttributedString {
+    private func render(_ markdown: String, theme: Theme = Theme(.system)) -> NSAttributedString {
         MarkdownRenderer.render(markdown, theme: theme)
     }
 
@@ -249,11 +249,16 @@ final class AgentTagBlockTests: XCTestCase {
         XCTAssertEqual(titles, ["Report", "Inside the box"])
     }
 
-    func testProgressiveRenderMatchesTheOnePassRender() {
+    func testTheFirstScreenHoldsWholeBlocks() throws {
         let source = "Intro.\n\n<thinking>\nOne.\n\nTwo.\n</thinking>\n\nAfter."
         var firstScreen: NSAttributedString?
-        let progressive = MarkdownRenderer.renderProgressive(source, firstScreenBlocks: 1) { firstScreen = $0 }
-        XCTAssertEqual(progressive.string, render(source).string)
+        let full = try XCTUnwrap(MarkdownRenderer.render(
+            source,
+            theme: Theme(.system),
+            firstScreen: .init(blockCount: 1) { firstScreen = $0 },
+            isCancelled: { false }
+        ))
+        XCTAssertEqual(full.string, render(source).string)
         XCTAssertEqual(
             firstScreen?.string.trimmingCharacters(in: .newlines),
             "Intro.",
@@ -264,7 +269,7 @@ final class AgentTagBlockTests: XCTestCase {
     // MARK: - Theme
 
     func testTheBoxIsDrawnInTheThemesOwnColours() {
-        for theme in [DefaultTheme(), GitHubDark(), HighContrastTheme(wrapping: GitHubLight())] as [Theme] {
+        for theme in [Theme(.system), Theme(.gitHubDark), Theme(.gitHubLight.increasedContrast)] {
             let rendered = render("<example>\nText.\n</example>", theme: theme)
             guard let box = box(labelled: "example", in: rendered),
                   let label = location(of: "example", in: rendered) else {
@@ -285,7 +290,7 @@ final class AgentTagBlockTests: XCTestCase {
     /// the page: a grey fill and muted text, as agent apps show thinking.
     func testReasoningIsMutedOnAGreyFill() {
         for name in ["thinking", "think", "reasoning", "scratchpad", "Thinking"] {
-            let theme = GitHubDark()
+            let theme = Theme(.gitHubDark)
             let rendered = render("<\(name)>\nWorking it out.\n</\(name)>\n\nThe answer.", theme: theme)
             guard let box = box(labelled: name, in: rendered),
                   let text = location(of: "Working it out.", in: rendered),
@@ -306,8 +311,8 @@ final class AgentTagBlockTests: XCTestCase {
     /// WCAG AA (4.5:1) in every built-in theme, light and dark.
     func testMutedReasoningTextMeetsAAInEveryTheme() {
         let themes: [Theme] = [
-            DefaultTheme(), GitHubLight(), GitHubDark(), MonokaiTheme(), CatppuccinMochaTheme(), SnazzyTheme(),
-            HighContrastTheme(wrapping: GitHubLight()), HighContrastTheme(wrapping: GitHubDark()),
+            Theme(.system), Theme(.gitHubLight), Theme(.gitHubDark), Theme(.monokai), Theme(.catppuccinMocha), Theme(.snazzy),
+            Theme(.gitHubLight.increasedContrast), Theme(.gitHubDark.increasedContrast),
         ]
         for theme in themes {
             let rendered = render("<thinking>\nWorking it out.\n</thinking>", theme: theme)

@@ -1,7 +1,7 @@
 # Smart Typography Test Doc
 
 Sanity-check fixture for smart typography. Each section below covers a transformation
-or skip-rule. Toggle "Smart typography" in Settings and observe.
+or skip-rule.
 
 ## Quotes
 

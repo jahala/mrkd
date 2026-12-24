@@ -116,7 +116,7 @@ final class BlockSplitterTests: XCTestCase {
     func testFrontMatterIsFoundOnlyAtTheVeryStart() {
         XCTAssertEqual(BlockSplitter.frontMatterLineCount(in: "---\nkey: v\n---\nBody"), 3)
         XCTAssertEqual(BlockSplitter.frontMatterLineCount(in: "---\nkey: v\n...\nBody"), 3)
-        XCTAssertEqual(BlockSplitter.frontMatterLineCount(in: "\u{FEFF}---\r\nkey: v\r\n---\r\n"), 3)
+        XCTAssertEqual(BlockSplitter.frontMatterLineCount(in: "\u{FEFF}---\r\nkey: v\r\n---\r\n".normalizedMarkdown), 3)
         // Later in the document, `---` is a rule and is left to cmark.
         XCTAssertNil(BlockSplitter.frontMatterLineCount(in: "Intro\n\n---\nkey: v\n---"))
         // An opening line with nothing to close it is a rule, not front matter.

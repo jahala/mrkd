@@ -7,10 +7,7 @@ import AppKit
 /// meets the things that landed before it — live reload, find in page, the
 /// changed-block accents, and math on the same seam.
 @MainActor
-final class MermaidIntegrationTests: XCTestCase {
-
-    private var tempDir: URL!
-    private var windows: [NSWindow] = []
+final class MermaidIntegrationTests: DocumentTestCase {
 
     private static let flowchart = """
         ```mermaid
@@ -21,59 +18,7 @@ final class MermaidIntegrationTests: XCTestCase {
         ```
         """
 
-    override func setUp() async throws {
-        _ = NSApplication.shared
-        tempDir = URL(fileURLWithPath: NSTemporaryDirectory())
-            .appendingPathComponent("mrkd-mermaid-\(UUID().uuidString)")
-        try FileManager.default.createDirectory(at: tempDir, withIntermediateDirectories: true)
-    }
-
-    override func tearDown() async throws {
-        for window in windows { window.contentViewController = nil }
-        windows.removeAll()
-        try? FileManager.default.removeItem(at: tempDir)
-    }
-
     // MARK: - Helpers
-
-    private func writeFixture(name: String, contents: String) throws -> URL {
-        let url = tempDir.appendingPathComponent(name)
-        try contents.write(to: url, atomically: true, encoding: .utf8)
-        return url
-    }
-
-    @discardableResult
-    private func waitUntil(timeout: TimeInterval = 20, _ condition: () -> Bool) -> Bool {
-        let deadline = Date().addingTimeInterval(timeout)
-        while Date() < deadline {
-            if condition() { return true }
-            RunLoop.current.run(mode: .default, before: Date().addingTimeInterval(0.01))
-        }
-        return condition()
-    }
-
-    private func makeController(for url: URL) -> MarkdownViewController {
-        let window = NSWindow(
-            contentRect: NSRect(x: 0, y: 0, width: 1000, height: 800),
-            styleMask: [.titled, .resizable],
-            backing: .buffered,
-            defer: false
-        )
-        let vc = MarkdownViewController(fileURL: url)
-        window.contentViewController = vc
-        window.setContentSize(NSSize(width: 1000, height: 800))
-        window.layoutIfNeeded()
-        windows.append(window)
-        return vc
-    }
-
-    private func textView(in view: NSView) -> NSTextView? {
-        if let textView = view as? NSTextView { return textView }
-        for subview in view.subviews {
-            if let found = textView(in: subview) { return found }
-        }
-        return nil
-    }
 
     private func diagramAttachments(in textView: NSTextView) -> [NSTextAttachment] {
         guard let storage = textView.textStorage else { return [] }

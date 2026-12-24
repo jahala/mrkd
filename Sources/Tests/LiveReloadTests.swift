@@ -6,90 +6,13 @@ import AppKit
 /// a real render pipeline. Nothing here is mocked — the tests write to the
 /// file and spin the main run loop until the view catches up.
 @MainActor
-final class LiveReloadTests: XCTestCase {
-
-    private var tempDir: URL!
-    private var windows: [NSWindow] = []
-
-    override func setUp() async throws {
-        tempDir = URL(fileURLWithPath: NSTemporaryDirectory())
-            .appendingPathComponent("mrkd-live-\(UUID().uuidString)")
-        try FileManager.default.createDirectory(at: tempDir, withIntermediateDirectories: true)
-    }
-
-    override func tearDown() async throws {
-        for window in windows { window.contentViewController = nil }
-        windows.removeAll()
-        try? FileManager.default.removeItem(at: tempDir)
-    }
+final class LiveReloadTests: DocumentTestCase {
 
     // MARK: - Helpers
 
-    private func writeFixture(name: String, contents: String) throws -> URL {
-        let url = tempDir.appendingPathComponent(name)
-        try contents.write(to: url, atomically: true, encoding: .utf8)
-        return url
-    }
-
-    /// Spin the main run loop until `condition` holds or the timeout expires.
-    /// Main-queue work (render completions, watcher callbacks) drains here.
-    @discardableResult
-    private func waitUntil(
-        timeout: TimeInterval = 6,
-        _ condition: () -> Bool
-    ) -> Bool {
-        let deadline = Date().addingTimeInterval(timeout)
-        while Date() < deadline {
-            if condition() { return true }
-            RunLoop.current.run(mode: .default, before: Date().addingTimeInterval(0.01))
-        }
-        return condition()
-    }
-
-    private func spinRunLoop(for duration: TimeInterval) {
-        let deadline = Date().addingTimeInterval(duration)
-        while Date() < deadline {
-            RunLoop.current.run(mode: .default, before: Date().addingTimeInterval(0.01))
-        }
-    }
-
     private func bannerPresent(in view: NSView) -> Bool {
-        if view is ReloadBannerView { return true }
+        if view is DeletedFileBanner { return true }
         return view.subviews.contains { bannerPresent(in: $0) }
-    }
-
-    private func gutterView(in view: NSView) -> ChangedBlockGutterView? {
-        if let gutter = view as? ChangedBlockGutterView { return gutter }
-        for subview in view.subviews {
-            if let found = gutterView(in: subview) { return found }
-        }
-        return nil
-    }
-
-    private func textView(in view: NSView) -> NSTextView? {
-        if let textView = view as? NSTextView { return textView }
-        for subview in view.subviews {
-            if let found = textView(in: subview) { return found }
-        }
-        return nil
-    }
-
-    /// Hosted in a real (offscreen) window. Without one the text view never
-    /// grows past the viewport, so scroll geometry is meaningless and the
-    /// reading-position tests would be measuring nothing.
-    private func makeController(for url: URL) -> MarkdownViewController {
-        let window = NSWindow(
-            contentRect: NSRect(x: 0, y: 0, width: 1000, height: 800),
-            styleMask: [.titled, .resizable],
-            backing: .buffered,
-            defer: false
-        )
-        let vc = MarkdownViewController(fileURL: url)
-        window.contentViewController = vc
-        window.setContentSize(NSSize(width: 1000, height: 800))
-        window.layoutIfNeeded()
-        windows.append(window)
-        return vc
     }
 
     // MARK: - Tests
@@ -272,7 +195,7 @@ final class LiveReloadTests: XCTestCase {
         """
         let url = try writeFixture(name: "accent.md", contents: before)
         let vc = makeController(for: url)
-        guard let textView = textView(in: vc.view), let gutter = gutterView(in: vc.view) else {
+        guard let textView = textView(in: vc.view), let gutter = first(ChangedBlockGutterView.self, in: vc.view) else {
             return XCTFail("controller did not build its text view and gutter")
         }
         XCTAssertTrue(
@@ -319,7 +242,7 @@ final class LiveReloadTests: XCTestCase {
         let source = "# Doc\n\nFirst paragraph.\n\nSecond paragraph.\n"
         let url = try writeFixture(name: "same.md", contents: source)
         let vc = makeController(for: url)
-        guard let textView = textView(in: vc.view), let gutter = gutterView(in: vc.view) else {
+        guard let textView = textView(in: vc.view), let gutter = first(ChangedBlockGutterView.self, in: vc.view) else {
             return XCTFail("controller did not build its text view and gutter")
         }
         XCTAssertTrue(

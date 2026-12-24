@@ -24,7 +24,7 @@ final class MenuBuilderTests: XCTestCase {
     }
 
     private func editMenu() throws -> NSMenu {
-        let mainMenu = MenuBuilder.buildMainMenu()
+        let mainMenu = MenuBuilder.buildMainMenu(recentDocuments: RecentDocumentsMenu(recentURLs: { [] }))
         let edit = mainMenu.items.compactMap(\.submenu).first { $0.title == "Edit" }
         return try XCTUnwrap(edit, "the main menu has no Edit menu")
     }
@@ -76,5 +76,24 @@ final class MenuBuilderTests: XCTestCase {
         let edit = try editMenu()
         XCTAssertEqual(try item("Copy", in: edit).keyEquivalent, "c")
         XCTAssertEqual(try item("Select All", in: edit).keyEquivalent, "a")
+    }
+
+    /// A menu item with no action is greyed out for ever.
+    func testEveryItemDoesSomething() {
+        let menu = MenuBuilder.buildMainMenu(recentDocuments: RecentDocumentsMenu(recentURLs: { [] }))
+        for item in menu.items.compactMap(\.submenu).flatMap(\.items) where !item.isSeparatorItem {
+            XCTAssertTrue(item.hasSubmenu || item.action != nil, "\(item.title) does nothing")
+        }
+    }
+
+    func testOpenRecentListsTheRecentDocuments() throws {
+        let urls = [URL(fileURLWithPath: "/tmp/a.md"), URL(fileURLWithPath: "/tmp/b.md")]
+        let recent = RecentDocumentsMenu(recentURLs: { urls })
+        let menu = NSMenu(title: "Open Recent")
+        recent.menuNeedsUpdate(menu)
+        recent.menuNeedsUpdate(menu)
+        XCTAssertEqual(menu.items.map(\.title), ["a.md", "b.md", "", "Clear Menu"])
+        XCTAssertEqual(menu.items.first?.representedObject as? URL, urls[0])
+        XCTAssertEqual(menu.items.first?.action, #selector(AppDelegate.openRecentDocument(_:)))
     }
 }

@@ -8,7 +8,7 @@ import AppKit
 final class MermaidMarkdownTests: XCTestCase {
 
     private func render(_ markdown: String) -> NSAttributedString {
-        MarkdownRenderer.render(markdown)
+        MarkdownRenderer.render(markdown, theme: Theme(.system))
     }
 
     private func deferred(in text: NSAttributedString) -> [DeferredAttachment] {
@@ -94,14 +94,13 @@ final class MermaidMarkdownTests: XCTestCase {
     }
 
     func testIsMermaidFenceAcceptsOnlyTheLanguageItself() {
-        XCTAssertTrue(MarkdownRenderer.isMermaidFence("mermaid"))
-        XCTAssertTrue(MarkdownRenderer.isMermaidFence("  mermaid  "))
-        XCTAssertTrue(MarkdownRenderer.isMermaidFence("MerMaid"))
-        XCTAssertFalse(MarkdownRenderer.isMermaidFence("mermaidjs"))
-        XCTAssertFalse(MarkdownRenderer.isMermaidFence("mermaid extra"))
-        XCTAssertFalse(MarkdownRenderer.isMermaidFence("swift"))
-        XCTAssertFalse(MarkdownRenderer.isMermaidFence(""))
-        XCTAssertFalse(MarkdownRenderer.isMermaidFence(nil))
+        XCTAssertTrue(CodeBlock.isMermaid("mermaid"))
+        XCTAssertTrue(CodeBlock.isMermaid("  mermaid  "))
+        XCTAssertTrue(CodeBlock.isMermaid("MerMaid"))
+        XCTAssertFalse(CodeBlock.isMermaid("mermaidjs"))
+        XCTAssertFalse(CodeBlock.isMermaid("mermaid extra"))
+        XCTAssertFalse(CodeBlock.isMermaid("swift"))
+        XCTAssertFalse(CodeBlock.isMermaid(""))
     }
 
     // MARK: - Several diagrams
@@ -153,11 +152,7 @@ final class MermaidMarkdownTests: XCTestCase {
 
     func testTheFallbackShowsTheDiagramSourceAsACodeBlock() {
         let source = "flowchart TD\n  A[Unclosed --> B{{{"
-        let fallback = MarkdownRenderer.diagramFallback(
-            source: source,
-            theme: DefaultTheme(),
-            sourceBlockIndex: nil
-        )
+        let fallback = CodeBlock.diagramSource(source, theme: Theme(.system), inheriting: [:])
 
         XCTAssertTrue(
             fallback.string.contains(source),
@@ -167,13 +162,9 @@ final class MermaidMarkdownTests: XCTestCase {
     }
 
     func testTheFallbackIsStyledLikeACodeBlockRatherThanBareText() {
-        let theme = CatppuccinMochaTheme()
-        let fallback = MarkdownRenderer.diagramFallback(
-            source: "flowchart TD\n  A --> B",
-            theme: theme,
-            sourceBlockIndex: nil
-        )
-        let plain = MarkdownRenderer.codeBlock(
+        let theme = Theme(.catppuccinMocha)
+        let fallback = CodeBlock.diagramSource("flowchart TD\n  A --> B", theme: theme, inheriting: [:])
+        let plain = CodeBlock.render(
             code: "flowchart TD\n  A --> B", language: "mermaid", theme: theme
         )
 
@@ -185,11 +176,7 @@ final class MermaidMarkdownTests: XCTestCase {
     }
 
     func testTheFallbackKeepsTheSourceBlockTagOfTheDiagramItReplaces() {
-        let fallback = MarkdownRenderer.diagramFallback(
-            source: "flowchart TD\n  A --> B",
-            theme: DefaultTheme(),
-            sourceBlockIndex: 7
-        )
+        let fallback = CodeBlock.diagramSource("flowchart TD\n  A --> B", theme: Theme(.system), inheriting: [.sourceBlockIndex: 7])
 
         for offset in 0..<fallback.length {
             XCTAssertEqual(
@@ -198,5 +185,14 @@ final class MermaidMarkdownTests: XCTestCase {
                 "character \(offset) lost its source-block tag"
             )
         }
+    }
+
+    func testTheFallbackStaysInsideTheQuoteItsDiagramWasIn() throws {
+        let quote = NSMutableParagraphStyle()
+        quote.textBlocks = [NSTextBlock()]
+        let fallback = CodeBlock.diagramSource("x", theme: Theme(.system), inheriting: [.paragraphStyle: quote])
+        let style = try XCTUnwrap(fallback.attribute(.paragraphStyle, at: 0, effectiveRange: nil) as? NSParagraphStyle)
+        XCTAssertEqual(style.textBlocks.count, 2)
+        XCTAssertTrue(style.textBlocks.first === quote.textBlocks.first)
     }
 }

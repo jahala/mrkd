@@ -18,10 +18,12 @@ let package = Package(
     platforms: [
         .macOS(.v15)
     ],
+    // Exact versions, the same as in project.yml, so that the tests, a local
+    // build and a release all use the same code.
     dependencies: [
-        .package(url: "https://github.com/apple/swift-cmark.git", branch: "gfm"),
-        .package(url: "https://github.com/raspu/Highlightr.git", from: "2.2.0"),
-        .package(url: "https://github.com/PhraseHQ/SwaTex.git", from: "0.5.0"),
+        .package(url: "https://github.com/apple/swift-cmark.git", revision: "924936d0427cb25a61169739a7660230bffa6ea6"),
+        .package(url: "https://github.com/raspu/Highlightr.git", exact: "2.3.0"),
+        .package(url: "https://github.com/PhraseHQ/SwaTex.git", exact: "0.5.0"),
     ],
     targets: [
         .systemLibrary(
@@ -39,12 +41,9 @@ let package = Package(
                 "CMermaid",
             ],
             path: "Sources",
-            exclude: [
-                "Resources/Info.plist",
-                "Resources/mrkd.entitlements",
-                "Tests",
-                "QLExtension",
-            ],
+            // Xcode puts the resources in the app. A SwiftPM build has no app
+            // bundle to put them in.
+            exclude: ["Resources", "Tests", "QLExtension"],
             swiftSettings: [
                 .swiftLanguageMode(.v5),
             ],

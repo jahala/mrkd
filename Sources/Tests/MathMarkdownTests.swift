@@ -8,7 +8,7 @@ import AppKit
 final class MathMarkdownTests: XCTestCase {
 
     private func render(_ markdown: String) -> NSAttributedString {
-        MarkdownRenderer.render(markdown)
+        MarkdownRenderer.render(markdown, theme: Theme(.system))
     }
 
     private func deferred(in text: NSAttributedString) -> [DeferredAttachment] {
@@ -143,19 +143,20 @@ final class MathMarkdownTests: XCTestCase {
         let result = render("![alt](diagram.png)")
         XCTAssertEqual(
             deferred(in: result),
-            [DeferredAttachment(kind: .image, source: "diagram.png")]
+            [DeferredAttachment(kind: .image, source: "diagram.png", description: "alt")]
         )
     }
 
-    func testProgressiveRenderAlsoSubstitutesMath() {
+    func testTheFirstScreenHasItsMathToo() throws {
         var firstScreen: NSAttributedString?
-        let full = MarkdownRenderer.renderProgressive(
-            "A formula $x^2$ here.",
-            firstScreenBlocks: 1,
-            onFirstScreen: { firstScreen = $0 }
-        )
+        let full = try XCTUnwrap(MarkdownRenderer.render(
+            "A formula $x^2$ here.\n\nMore.",
+            theme: Theme(.system),
+            firstScreen: .init(blockCount: 1) { firstScreen = $0 },
+            isCancelled: { false }
+        ))
         XCTAssertEqual(
-            deferred(in: try! XCTUnwrap(firstScreen)),
+            deferred(in: try XCTUnwrap(firstScreen)),
             [DeferredAttachment(kind: .inlineMath, source: "x^2")]
         )
         XCTAssertEqual(
