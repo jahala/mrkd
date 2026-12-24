@@ -23,8 +23,8 @@ final class MermaidRendererTests: XCTestCase {
           M-->>U: rendered document
         """
 
-    private func dark() -> String { MermaidThemePayload.json(for: CatppuccinMochaTheme()) }
-    private func light() -> String { MermaidThemePayload.json(for: GitHubLight()) }
+    private func dark() -> String { MermaidThemePayload.json(for: Theme(.catppuccinMocha)) }
+    private func light() -> String { MermaidThemePayload.json(for: Theme(.gitHubLight)) }
 
     private func render(
         _ source: String,
@@ -42,7 +42,7 @@ final class MermaidRendererTests: XCTestCase {
 
     /// The dark theme in a chosen body font, as the payload the app builds.
     private func theme(font: String) -> String {
-        MermaidThemePayload.json(for: CatppuccinMochaTheme(fontFamily: font))
+        MermaidThemePayload.json(for: Theme(.catppuccinMocha, fontFamily: font))
     }
 
     /// The PNG bytes of a rendered diagram, for comparing two renders.

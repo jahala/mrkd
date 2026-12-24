@@ -2,11 +2,12 @@ import XCTest
 import AppKit
 @testable import mrkd
 
+@MainActor
 final class OpenWithButtonTests: XCTestCase {
 
     func testTheButtonSaysOpenIn() {
-        let button = OpenWithButton(fileURL: URL(fileURLWithPath: "/tmp/plan.md"))
-        XCTAssertEqual(button.accessibilityLabel(), "Open in")
+        let button = OpenWithButton(fileURL: URL(fileURLWithPath: "/tmp/plan.md"), theme: Theme(.system))
+        XCTAssertEqual((button.keyView as? NSButton)?.title, "Open in")
     }
 
     /// From macOS 27, AppKit hides menu item images unless an item asks for

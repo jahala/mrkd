@@ -19,8 +19,8 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 RUST = ROOT / "rust/mermaid-shim/src/lib.rs"
-RENDERER = ROOT / "Sources/Engine/MermaidRenderer.swift"
-PROVIDER = ROOT / "Sources/Engine/DiagramAttachmentProvider.swift"
+RENDERER = ROOT / "Sources/Engine/Mermaid/MermaidRenderer.swift"
+PROVIDER = ROOT / "Sources/Engine/Mermaid/DiagramAttachmentProvider.swift"
 FONTS = ROOT / "Sources/Engine/BundledFonts.swift"
 
 MUTATIONS = [

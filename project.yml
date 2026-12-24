@@ -12,16 +12,17 @@ options:
 settings:
   ENABLE_DEBUG_DYLIB: NO
 
+# Exact versions, the same as in Package.swift.
 packages:
   swift-cmark:
     url: https://github.com/apple/swift-cmark.git
-    branch: gfm
+    revision: 924936d0427cb25a61169739a7660230bffa6ea6
   Highlightr:
     url: https://github.com/raspu/Highlightr.git
-    from: 2.2.0
+    exactVersion: 2.3.0
   SwaTex:
     url: https://github.com/PhraseHQ/SwaTex.git
-    from: 0.5.0
+    exactVersion: 0.5.0
 
 targets:
   mrkd:
@@ -86,22 +87,10 @@ targets:
         excludes:
           - "Info.plist"
           - "QLExtension.entitlements"
+      # Everything the app and the extension share. Neither folder may use
+      # anything in Sources/App: this target is what makes the compiler say so.
       - path: Sources/Engine
-      - path: Sources/App/FontRegistrar.swift
-      # View layer shared with the mrkd target so PreviewViewController
-      # can host a MarkdownViewController directly (TOC sidebar, article
-      # width cap, themed Open button, fragment links — all inherited).
-      - path: Sources/UI/MarkdownViewController.swift
-      - path: Sources/UI/TOCFloatingView.swift
-      - path: Sources/UI/OpenWithButton.swift
-      - path: Sources/UI/ReloadBannerView.swift
-      - path: Sources/UI/ChangedBlockGutterView.swift
-      - path: Sources/UI/TextInteractionHandler.swift
-      - path: Sources/UI/DocumentFindController.swift
-      - path: Sources/UI/FragmentLinkHandler.swift
-      - path: Sources/UI/FontSizeManager.swift
-      - path: Sources/Platform/FileWatcher.swift
-      - path: Sources/Platform/Debouncer.swift
+      - path: Sources/Viewer
     configFiles:
       Debug: Signing.xcconfig
       Release: Signing.xcconfig

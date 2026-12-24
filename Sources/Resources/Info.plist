@@ -40,15 +40,46 @@
             <key>LSItemContentTypes</key>
             <array>
                 <string>net.daringfireball.markdown</string>
+                <string>net.ia.markdown</string>
+                <string>com.mrkd.markdown</string>
+            </array>
+        </dict>
+        <!-- Any other text file can be opened with mrkd, but mrkd does not
+             offer itself as the app for them. -->
+        <dict>
+            <key>CFBundleTypeName</key>
+            <string>Text Document</string>
+            <key>CFBundleTypeRole</key>
+            <string>Viewer</string>
+            <key>LSHandlerRank</key>
+            <string>Alternate</string>
+            <key>LSItemContentTypes</key>
+            <array>
                 <string>public.plain-text</string>
             </array>
-            <key>CFBundleTypeExtensions</key>
+        </dict>
+    </array>
+    <!-- macOS has a type for .md and .markdown files, and none for these. A
+         file without a type gets no Quick Look preview. -->
+    <key>UTExportedTypeDeclarations</key>
+    <array>
+        <dict>
+            <key>UTTypeIdentifier</key>
+            <string>com.mrkd.markdown</string>
+            <key>UTTypeDescription</key>
+            <string>Markdown Document</string>
+            <key>UTTypeConformsTo</key>
             <array>
-                <string>md</string>
-                <string>markdown</string>
-                <string>mdown</string>
-                <string>mkd</string>
+                <string>net.daringfireball.markdown</string>
             </array>
+            <key>UTTypeTagSpecification</key>
+            <dict>
+                <key>public.filename-extension</key>
+                <array>
+                    <string>mdown</string>
+                    <string>mkd</string>
+                </array>
+            </dict>
         </dict>
     </array>
     <key>UTImportedTypeDeclarations</key>
@@ -68,8 +99,6 @@
                 <array>
                     <string>md</string>
                     <string>markdown</string>
-                    <string>mdown</string>
-                    <string>mkd</string>
                 </array>
                 <key>public.mime-type</key>
                 <array>

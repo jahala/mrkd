@@ -8,35 +8,21 @@ final class ThemeDarknessTests: XCTestCase {
 
     func testIsDarkFollowsTheDocumentBackground() {
         // Catppuccin Mocha's base is #1e1e2e; GitHub Light's is #ffffff.
-        XCTAssertTrue(CatppuccinMochaTheme().isDark)
-        XCTAssertTrue(MonokaiTheme().isDark)
-        XCTAssertTrue(GitHubDark().isDark)
-        XCTAssertFalse(GitHubLight().isDark)
+        XCTAssertTrue(Theme(.catppuccinMocha).isDark)
+        XCTAssertTrue(Theme(.monokai).isDark)
+        XCTAssertTrue(Theme(.gitHubDark).isDark)
+        XCTAssertFalse(Theme(.gitHubLight).isDark)
     }
 
     func testTheDefaultSyntaxThemeFollowsTheSameRule() {
-        // A theme that does not name a Highlightr theme inherits one from
-        // its own background, using the same rule — not a second one.
-        XCTAssertEqual(PlainTheme(background: .black).highlightrTheme, "atom-one-dark")
-        XCTAssertEqual(PlainTheme(background: .white).highlightrTheme, "atom-one-light")
+        // A theme that does not name a Highlightr theme gets one that suits
+        // its background, by the same rule.
+        for (background, syntaxTheme) in [(NSColor.black, "atom-one-dark"), (.white, "atom-one-light")] {
+            let palette = ThemePalette(
+                name: "Plain", background: background, text: .gray, link: .gray, codeText: .gray,
+                codeBackground: .gray, quote: .gray, quoteBar: .gray, headings: []
+            )
+            XCTAssertEqual(Theme(palette).highlightrTheme, syntaxTheme)
+        }
     }
-}
-
-/// A theme with nothing but a background colour, so the protocol's own
-/// defaults are what is under test.
-private struct PlainTheme: Theme {
-    let name = "Plain"
-    let baseFontSize: CGFloat = 13
-    let fontFamily = "SF Mono"
-    let background: NSColor
-
-    var backgroundColor: NSColor { background }
-    var textColor: NSColor { .labelColor }
-    var linkColor: NSColor { .linkColor }
-    var codeBackgroundColor: NSColor { .gray }
-    var codeTextColor: NSColor { .labelColor }
-    var blockquoteColor: NSColor { .gray }
-    var blockquoteBarColor: NSColor { .gray }
-
-    func headingColor(level: Int) -> NSColor { .labelColor }
 }

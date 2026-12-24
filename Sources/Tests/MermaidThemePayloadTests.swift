@@ -89,7 +89,7 @@ final class MermaidThemePayloadTests: XCTestCase {
 
     func testEveryRoleIsAnOpaqueHexTriple() {
         let pattern = try! NSRegularExpression(pattern: "^#[0-9A-F]{6}$")
-        for theme in [CatppuccinMochaTheme() as Theme, GitHubLight(), DefaultTheme()] {
+        for theme in [Theme(.catppuccinMocha), Theme(.gitHubLight), Theme(.system)] {
             for (name, value) in roles(theme) {
                 let range = NSRange(location: 0, length: (value as NSString).length)
                 XCTAssertNotNil(
@@ -101,7 +101,7 @@ final class MermaidThemePayloadTests: XCTestCase {
     }
 
     func testTheCanvasIsTheThemesOwnBackground() {
-        let theme = CatppuccinMochaTheme()
+        let theme = Theme(.catppuccinMocha)
         let expected = MermaidThemePayload.hex(
             MermaidThemePayload.flatten(
                 theme.backgroundColor,
@@ -124,8 +124,8 @@ final class MermaidThemePayloadTests: XCTestCase {
         // The bug this whole feature has to avoid is a white diagram in a
         // dark document, so the surface a node is filled with is asserted
         // directly rather than inferred from `appearance`.
-        XCTAssertLessThan(brightness(roles(CatppuccinMochaTheme())["surface"]!), 0.4)
-        XCTAssertGreaterThan(brightness(roles(GitHubLight())["surface"]!), 0.6)
+        XCTAssertLessThan(brightness(roles(Theme(.catppuccinMocha))["surface"]!), 0.4)
+        XCTAssertGreaterThan(brightness(roles(Theme(.gitHubLight))["surface"]!), 0.6)
     }
 
     func testTextIsLegibleAgainstTheSurfaceItSitsOn() {
@@ -136,7 +136,7 @@ final class MermaidThemePayloadTests: XCTestCase {
                 + 0.114 * CGFloat(value & 0xFF) / 255
         }
 
-        for theme in [CatppuccinMochaTheme() as Theme, GitHubLight(), GitHubDark()] {
+        for theme in [Theme(.catppuccinMocha), Theme(.gitHubLight), Theme(.gitHubDark)] {
             let roles = roles(theme)
             let gap = abs(brightness(roles["text"]!) - brightness(roles["surface"]!))
             XCTAssertGreaterThan(
@@ -164,8 +164,8 @@ final class MermaidThemePayloadTests: XCTestCase {
             return abs(r1 - r2) + abs(g1 - g2) + abs(b1 - b2)
         }
 
-        for theme in [CatppuccinMochaTheme() as Theme, GitHubLight(), GitHubDark(),
-                      MonokaiTheme(), DefaultTheme()] {
+        for theme in [Theme(.catppuccinMocha), Theme(.gitHubLight), Theme(.gitHubDark),
+                      Theme(.monokai), Theme(.system)] {
             let roles = roles(theme)
             let canvas = roles["canvas"]!
             let muted = distance(canvas, roles["surface-muted"]!)
@@ -237,7 +237,7 @@ final class MermaidThemePayloadTests: XCTestCase {
     /// The theme colours the roles are drawn from must be distinct, or the
     /// mapping test below could pass while reading the wrong one.
     func testTheThemeColoursTheRolesComeFromAreDistinguishable() {
-        let theme = CatppuccinMochaTheme()
+        let theme = Theme(.catppuccinMocha)
         let sources: [(String, NSColor)] = [
             ("background", theme.backgroundColor),
             ("codeBackground", theme.codeBackgroundColor),
@@ -262,7 +262,7 @@ final class MermaidThemePayloadTests: XCTestCase {
     }
 
     func testEachRoleComesFromTheThemeColourItClaims() {
-        for theme in [CatppuccinMochaTheme() as Theme, GitHubDark(), MonokaiTheme(), SnazzyTheme()] {
+        for theme in [Theme(.catppuccinMocha), Theme(.gitHubDark), Theme(.monokai), Theme(.snazzy)] {
             let actual = roles(theme)
             let expected = expectedRoles(for: theme)
             XCTAssertEqual(
@@ -282,7 +282,7 @@ final class MermaidThemePayloadTests: XCTestCase {
     /// leftover. Named on its own so that changing it is a decision someone
     /// has to make rather than something that slips through.
     func testEdgesUseTheThemesAccentAndNotItsBodyText() {
-        let theme = CatppuccinMochaTheme()
+        let theme = Theme(.catppuccinMocha)
         let canvas = MermaidThemePayload.flatten(
             theme.backgroundColor, over: NSColor(srgbRed: 0, green: 0, blue: 0, alpha: 1))
 
@@ -300,7 +300,7 @@ final class MermaidThemePayloadTests: XCTestCase {
     /// text crosses it. Any colour other than the document's own turns it into
     /// a visible rectangle drawn around the label.
     func testEdgeLabelBackgroundIsExactlyTheCanvas() {
-        for theme in [CatppuccinMochaTheme() as Theme, GitHubLight(), MonokaiTheme()] {
+        for theme in [Theme(.catppuccinMocha), Theme(.gitHubLight), Theme(.monokai)] {
             let roles = roles(theme)
             XCTAssertEqual(
                 roles["edge-label-background"], roles["canvas"],
@@ -312,7 +312,7 @@ final class MermaidThemePayloadTests: XCTestCase {
     func testEveryRoleMermanNeedsIsNamed() {
         // merman falls back between roles, but only from ones that are set.
         // Dropping one of these silently un-themes a diagram family.
-        let named = Set(roles(CatppuccinMochaTheme()).keys)
+        let named = Set(roles(Theme(.catppuccinMocha)).keys)
         for role in ["canvas", "surface", "surface-alt", "surface-muted",
                      "text", "subtle-text", "border", "line"] {
             XCTAssertTrue(named.contains(role), "role \(role) is not being sent")
@@ -322,12 +322,12 @@ final class MermaidThemePayloadTests: XCTestCase {
     // MARK: - The payload
 
     func testAppearanceFollowsTheThemesDarkness() {
-        XCTAssertEqual(decoded(CatppuccinMochaTheme())["appearance"] as? String, "dark")
-        XCTAssertEqual(decoded(GitHubLight())["appearance"] as? String, "light")
+        XCTAssertEqual(decoded(Theme(.catppuccinMocha))["appearance"] as? String, "dark")
+        XCTAssertEqual(decoded(Theme(.gitHubLight))["appearance"] as? String, "light")
     }
 
     func testTheBodyFontAndSizeAreCarriedInWithAGenericFallback() {
-        let theme = CatppuccinMochaTheme(baseFontSize: 17, fontFamily: "Inter")
+        let theme = Theme(.catppuccinMocha, baseFontSize: 17, fontFamily: "Inter")
 
         // mrkd's typefaces are registered into this process only, so resvg
         // cannot find them; naming a generic family keeps the fallback
@@ -338,8 +338,8 @@ final class MermaidThemePayloadTests: XCTestCase {
 
     func testTwoDifferentThemesProduceDifferentPayloads() {
         XCTAssertNotEqual(
-            MermaidThemePayload.json(for: CatppuccinMochaTheme()),
-            MermaidThemePayload.json(for: GitHubLight())
+            MermaidThemePayload.json(for: Theme(.catppuccinMocha)),
+            MermaidThemePayload.json(for: Theme(.gitHubLight))
         )
     }
 
@@ -347,16 +347,16 @@ final class MermaidThemePayloadTests: XCTestCase {
         // The cache is keyed on this string; an unstable key would mean every
         // live reload re-rasterises every diagram in the document.
         XCTAssertEqual(
-            MermaidThemePayload.json(for: CatppuccinMochaTheme()),
-            MermaidThemePayload.json(for: CatppuccinMochaTheme())
+            MermaidThemePayload.json(for: Theme(.catppuccinMocha)),
+            MermaidThemePayload.json(for: Theme(.catppuccinMocha))
         )
     }
 
     func testChangingTheFontSizeChangesThePayload() {
         // Cmd-+ has to miss the cache, or diagrams would stay at the old size.
         XCTAssertNotEqual(
-            MermaidThemePayload.json(for: CatppuccinMochaTheme(baseFontSize: 13)),
-            MermaidThemePayload.json(for: CatppuccinMochaTheme(baseFontSize: 18))
+            MermaidThemePayload.json(for: Theme(.catppuccinMocha, baseFontSize: 13)),
+            MermaidThemePayload.json(for: Theme(.catppuccinMocha, baseFontSize: 18))
         )
     }
 }

@@ -27,7 +27,7 @@ final class DiagramAttachmentProviderTests: XCTestCase {
     @discardableResult
     private func resolve(
         _ source: String,
-        theme: Theme = CatppuccinMochaTheme(),
+        theme: Theme = Theme(.catppuccinMocha),
         scale: CGFloat = 2,
         on provider: DiagramAttachmentProvider? = nil,
         file: StaticString = #filePath,
@@ -74,8 +74,8 @@ final class DiagramAttachmentProviderTests: XCTestCase {
     // MARK: - Misses
 
     func testADifferentThemeRendersAgain() {
-        let dark = resolve(flowchart, theme: CatppuccinMochaTheme())
-        let light = resolve(flowchart, theme: GitHubLight())
+        let dark = resolve(flowchart, theme: Theme(.catppuccinMocha))
+        let light = resolve(flowchart, theme: Theme(.gitHubLight))
 
         XCTAssertFalse(light.wasSynchronous, "a theme change must miss the cache")
         XCTAssertFalse(
@@ -104,8 +104,8 @@ final class DiagramAttachmentProviderTests: XCTestCase {
         // Themes are values, not singletons — the controller hands over a
         // fresh one on every render. Keying on identity rather than on the
         // colours would miss every single time.
-        let first = resolve(flowchart, theme: CatppuccinMochaTheme())
-        let second = resolve(flowchart, theme: CatppuccinMochaTheme())
+        let first = resolve(flowchart, theme: Theme(.catppuccinMocha))
+        let second = resolve(flowchart, theme: Theme(.catppuccinMocha))
 
         XCTAssertTrue(second.wasSynchronous)
         XCTAssertTrue(first.image === second.image)
@@ -141,7 +141,7 @@ final class DiagramAttachmentProviderTests: XCTestCase {
     /// separately installed: a family the system already provides would
     /// resolve either way and prove nothing.
     func testTheProvidersFontsReachTheDiagram() throws {
-        let theme = CatppuccinMochaTheme(fontFamily: "Inter")
+        let theme = Theme(.catppuccinMocha, fontFamily: "Inter")
         let withFonts = DiagramAttachmentProvider(fontURLs: Self.repositoryFontURLs)
         let withoutFonts = DiagramAttachmentProvider(fontURLs: [])
 

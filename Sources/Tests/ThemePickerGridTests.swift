@@ -3,7 +3,7 @@ import AppKit
 @testable import mrkd
 
 @MainActor
-final class ThemePickerGridTests: XCTestCase {
+final class ThemePickerGridTests: DocumentTestCase {
 
     private func previewTextViews(in view: NSView) -> [NSTextView] {
         var found: [NSTextView] = []
@@ -21,8 +21,7 @@ final class ThemePickerGridTests: XCTestCase {
     /// card showed only its background colour. The previews use the same
     /// TextKit 1 stack as the document, from the start.
     func testPreviewsUseTheDocumentsTextKit1Stack() {
-        _ = NSApplication.shared
-        let grid = ThemePickerGridView(selectedTheme: "Default")
+        let grid = ThemePickerGridView(themes: themes)
         let previews = previewTextViews(in: grid)
         XCTAssertFalse(previews.isEmpty)
         for preview in previews {
@@ -36,8 +35,7 @@ final class ThemePickerGridTests: XCTestCase {
     /// stayed zero wide in the release build, made with an older macOS SDK,
     /// and every card showed only its background colour.
     func testEveryCardPreviewIsLaidOutAtTheCardsSize() {
-        _ = NSApplication.shared
-        let grid = ThemePickerGridView(selectedTheme: "Default")
+        let grid = ThemePickerGridView(themes: themes)
         let host = NSView(frame: NSRect(x: 0, y: 0, width: 600, height: 400))
         host.addSubview(grid)
         host.layoutSubtreeIfNeeded()
@@ -49,5 +47,35 @@ final class ThemePickerGridTests: XCTestCase {
             XCTAssertGreaterThan(preview.frame.height, 50, "preview text is \(preview.frame.height) high")
             XCTAssertGreaterThan(preview.textContainer?.size.width ?? 0, 100, "text wraps at the card's width")
         }
+    }
+
+    /// VoiceOver reads each card as a choice with a name, and can pick it.
+    func testEveryCardIsAButtonWithAName() throws {
+        let grid = ThemePickerGridView(themes: themes)
+        let cards = grid.subviews
+        XCTAssertEqual(cards.compactMap { $0.accessibilityLabel() }, themes.themeNames + ["Import Theme\u{2026}"])
+        let snazzy = try XCTUnwrap(cards.first { $0.accessibilityLabel() == "Snazzy" })
+        XCTAssertTrue(snazzy.accessibilityPerformPress())
+        XCTAssertEqual(themes.selectedThemeName, "Snazzy")
+    }
+
+    func testTheKeyboardReachesTheImportCard() {
+        let grid = ThemePickerGridView(themes: themes)
+        var didImport = false
+        grid.onImportTheme = { didImport = true }
+        for _ in 0..<20 { grid.moveRight(nil) }
+        grid.insertNewline(nil)
+        XCTAssertTrue(didImport)
+        XCTAssertEqual(themes.selectedThemeName, "Default")
+    }
+
+    func testAnImportedThemeGetsACard() throws {
+        let grid = ThemePickerGridView(themes: themes)
+        let count = grid.subviews.count
+        try themes.importTheme(from: writeFixture(name: "x.json", contents: """
+        {"name": "Mine", "colors": {"editor.background": "#112233", "editor.foreground": "#808080"}}
+        """))
+        grid.reload()
+        XCTAssertEqual(grid.subviews.count, count + 1)
     }
 }

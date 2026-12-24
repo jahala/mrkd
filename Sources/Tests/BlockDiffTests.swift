@@ -154,7 +154,7 @@ final class BlockDiffTests: XCTestCase {
     /// third block's rendered range really does contain the third block's text.
     func testRendererTagsEachRenderedRangeWithItsSourceBlockIndex() {
         let source = "# Title\n\nFirst paragraph.\n\nSecond paragraph.\n\nThird paragraph."
-        let rendered = MarkdownRenderer.render(source, theme: DefaultTheme())
+        let rendered = MarkdownRenderer.render(source, theme: Theme(.system))
 
         var tagged: [Int: NSRange] = [:]
         rendered.enumerateAttribute(
@@ -183,7 +183,7 @@ final class BlockDiffTests: XCTestCase {
         let blocks = BlockSplitter.split(source)
         XCTAssertEqual(blocks.count, 5)
 
-        let rendered = MarkdownRenderer.render(source, theme: DefaultTheme())
+        let rendered = MarkdownRenderer.render(source, theme: Theme(.system))
         var indices: [Int] = []
         rendered.enumerateAttribute(
             .sourceBlockIndex,

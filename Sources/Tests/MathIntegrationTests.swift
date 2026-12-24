@@ -7,91 +7,11 @@ import AppKit
 /// meets the three things that landed before it — live reload, find in
 /// page, and the changed-block accents.
 @MainActor
-final class MathIntegrationTests: XCTestCase {
+final class MathIntegrationTests: DocumentTestCase {
 
-    private var tempDir: URL!
-    private var windows: [NSWindow] = []
-    private var savedFontSize: Any?
-    private var savedFindString: String?
-    private var savedTheme: String?
-    private var savedAppAppearance: NSAppearance?
-
-    private static let appID = "com.mrkd.app" as CFString
-
-    override func setUp() async throws {
-        _ = NSApplication.shared
-        tempDir = URL(fileURLWithPath: NSTemporaryDirectory())
-            .appendingPathComponent("mrkd-math-\(UUID().uuidString)")
-        try FileManager.default.createDirectory(at: tempDir, withIntermediateDirectories: true)
-        savedFontSize = CFPreferencesCopyAppValue("fontSize" as CFString, Self.appID)
-        savedFindString = NSPasteboard(name: .find).string(forType: .string)
-        savedTheme = CFPreferencesCopyAppValue("selectedTheme" as CFString, Self.appID) as? String
-        savedAppAppearance = NSApp.appearance
-    }
-
-    override func tearDown() async throws {
-        for window in windows { window.contentViewController = nil }
-        windows.removeAll()
-        CFPreferencesSetAppValue(
-            "fontSize" as CFString,
-            savedFontSize as CFPropertyList?,
-            Self.appID
-        )
-        CFPreferencesSetAppValue(
-            "selectedTheme" as CFString,
-            savedTheme as CFPropertyList?,
-            Self.appID
-        )
-        CFPreferencesAppSynchronize(Self.appID)
-        UserDefaults.standard.removeObject(forKey: "fontSize")
-        UserDefaults.standard.removeObject(forKey: "selectedTheme")
-        NSApp.appearance = savedAppAppearance
-        let pasteboard = NSPasteboard(name: .find)
-        pasteboard.clearContents()
-        if let savedFindString { pasteboard.setString(savedFindString, forType: .string) }
-        try? FileManager.default.removeItem(at: tempDir)
-    }
+    override var usesFindPasteboard: Bool { true }
 
     // MARK: - Helpers
-
-    private func writeFixture(name: String, contents: String) throws -> URL {
-        let url = tempDir.appendingPathComponent(name)
-        try contents.write(to: url, atomically: true, encoding: .utf8)
-        return url
-    }
-
-    @discardableResult
-    private func waitUntil(timeout: TimeInterval = 6, _ condition: () -> Bool) -> Bool {
-        let deadline = Date().addingTimeInterval(timeout)
-        while Date() < deadline {
-            if condition() { return true }
-            RunLoop.current.run(mode: .default, before: Date().addingTimeInterval(0.01))
-        }
-        return condition()
-    }
-
-    private func makeController(for url: URL) -> MarkdownViewController {
-        let window = NSWindow(
-            contentRect: NSRect(x: 0, y: 0, width: 1000, height: 800),
-            styleMask: [.titled, .resizable],
-            backing: .buffered,
-            defer: false
-        )
-        let vc = MarkdownViewController(fileURL: url)
-        window.contentViewController = vc
-        window.setContentSize(NSSize(width: 1000, height: 800))
-        window.layoutIfNeeded()
-        windows.append(window)
-        return vc
-    }
-
-    private func textView(in view: NSView) -> NSTextView? {
-        if let textView = view as? NSTextView { return textView }
-        for subview in view.subviews {
-            if let found = textView(in: subview) { return found }
-        }
-        return nil
-    }
 
     /// The attachments the renderer left for math, in document order.
     private func mathAttachments(in textView: NSTextView) -> [NSTextAttachment] {
@@ -251,9 +171,9 @@ final class MathIntegrationTests: XCTestCase {
     /// has to come out light, or the document has a black formula on a
     /// black background.
     func testFormulaIsDrawnInTheDarkThemesBodyColour() throws {
-        ThemeManager.shared.selectedThemeName = "Catppuccin Mocha"
+        themes.selectedThemeName = "Catppuccin Mocha"
         NSApp.appearance = NSAppearance(named: .darkAqua)
-        let theme = ThemeManager.shared.currentTheme
+        let theme = themes.currentTheme
         try XCTSkipUnless(theme.isDark, "expected a dark theme to be active")
 
         let url = try writeFixture(
@@ -274,7 +194,7 @@ final class MathIntegrationTests: XCTestCase {
     /// Cmd-+ changes the theme's body size, and the formula has to grow
     /// with the text around it rather than staying at the old size.
     func testZoomRerendersTheFormulaLarger() throws {
-        ThemeManager.shared.fontSize = 13
+        themes.fontSize = 13
         let url = try writeFixture(
             name: "zoom.md",
             contents: "# Zoom\n\nA formula $E = mc^2$ here.\n"
@@ -284,7 +204,7 @@ final class MathIntegrationTests: XCTestCase {
         XCTAssertTrue(waitUntil { self.firstMathImage(in: textView) != nil })
         let smallWidth = try XCTUnwrap(firstMathImage(in: textView)).size.width
 
-        ThemeManager.shared.fontSize = 26
+        themes.fontSize = 26
         XCTAssertTrue(
             waitUntil {
                 guard let image = self.firstMathImage(in: textView) else { return false }

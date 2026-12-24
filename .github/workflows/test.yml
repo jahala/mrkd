@@ -1,0 +1,60 @@
+name: Test
+
+# One macOS job on each pull request that touches the code. No timers, and
+# nothing on master: a pull request is tested as merged with master.
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/**'
+      - 'Package.swift'
+      - 'Signing.xcconfig'
+      - 'Sources/**'
+      - 'project.yml'
+      - 'mrkd.xcodeproj/**'
+      - 'rust/**'
+      - 'scripts/**'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: test-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    # The same image as release.yml, so a release does not find what a pull
+    # request could have.
+    runs-on: xcode-27
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+
+      - name: Select Xcode
+        run: scripts/select-ci-xcode.sh
+
+      # The renderer takes longer to build than everything else together, and
+      # rarely changes. It is built and tested again only when it did.
+      - name: Restore Mermaid renderer
+        id: mermaid
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: Frameworks
+          key: mermaid-${{ hashFiles('rust/**', 'scripts/build-mermaid.sh') }}
+
+      - name: Build Mermaid renderer
+        if: steps.mermaid.outputs.cache-hit != 'true'
+        run: scripts/build-mermaid.sh
+
+      - name: Test Mermaid renderer
+        if: steps.mermaid.outputs.cache-hit != 'true'
+        run: cargo test --release --locked --manifest-path rust/mermaid-shim/Cargo.toml --target aarch64-apple-darwin
+
+      - name: Run tests
+        run: scripts/test.sh
+
+      # The tests do not compile the Quick Look extension. Only Xcode does.
+      - name: Build the app and the Quick Look extension
+        run: |
+          xcodebuild -scheme mrkd -configuration Debug -derivedDataPath build \
+            ARCHS=arm64 CODE_SIGNING_ALLOWED=NO -quiet build
