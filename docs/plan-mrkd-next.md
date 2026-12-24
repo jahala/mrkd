@@ -1,5 +1,7 @@
 # Plan: mrkd, next round
 
+**Finished, and kept as a record.** Items 1 to 6 shipped in 1.4.0. File names and claims about the code are from September 2026. What is current is in `architecture.md` and `roadmap.md`.
+
 Derived from `docs/research/markdown-viewer-competitive-scan.md` and `docs/research/mermaid-rendering-options.md`. Every claim about the current code below was checked against the source, and the two renderer dependencies were built and run before being planned in.
 
 ## Two findings that shape the whole plan

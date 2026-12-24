@@ -1,8 +1,8 @@
 # mrkd
 
-A native macOS markdown viewer built with AppKit and TextKit 2. Fast, lightweight, and designed to feel like a first-party Mac app.
+A native macOS markdown viewer built with AppKit and TextKit. Fast, lightweight, and designed to feel like a first-party Mac app.
 
-No Electron. No WebView. Markdown is parsed with cmark-gfm and rendered directly to NSAttributedString via TextKit 2 -- native text selection, native accessibility.
+No Electron. No WebView. Markdown is parsed with cmark-gfm and rendered directly to NSAttributedString via TextKit -- native text selection, native accessibility.
 
 Built for reading markdown that something else is writing: open a file and it keeps up as an AI coding agent, or your editor, rewrites it underneath you.
 
@@ -20,13 +20,13 @@ Built for reading markdown that something else is writing: open a file and it ke
 - **Reading width** -- Narrow, Standard, Wide or Full Window text column, in every window and in Quick Look
 - **Open in** -- Send the current file to any app on your Mac with one click
 - **Quick Look** -- Preview markdown files in Finder with your selected theme, fonts, and an Open in button. The preview can only reach mrkd's fonts when the app is in `/Applications`. mrkd checks at launch that Quick Look uses this copy's preview, and offers to fix it when the preview is switched off, missing, or taken by another copy of mrkd.
-- **Performance** -- Tiered rendering pipeline for files of any size
-- **Accessibility** -- VoiceOver, Full Keyboard Access, Increase Contrast, Reduce Transparency
+- **Performance** -- A long document shows its first screen at once and the rest when it is ready
+- **Accessibility** -- VoiceOver, Full Keyboard Access, Increase Contrast
 
 ## Requirements
 
 - macOS 15.0+ (Apple silicon)
-- Xcode 16+
+- To build: Xcode 27, the version releases are built and tested with
 
 ## Building
 
@@ -42,11 +42,11 @@ Mermaid rendering is a small Rust library over [merman](https://github.com/Latia
 ./scripts/build-mermaid.sh
 ```
 
-That needs a Rust toolchain ([rustup.rs](https://rustup.rs)) and has to run before `swift test` or an Xcode build -- both link against it. Then build and run the **mrkd** scheme in Xcode. Code signing is set to Automatic -- Xcode will use your own developer identity.
+That needs a Rust toolchain ([rustup.rs](https://rustup.rs)) and has to run before the tests (`scripts/test.sh`) or an Xcode build -- both link against it. Then build and run the **mrkd** scheme in Xcode. Code signing is set to Automatic -- Xcode will use your own developer identity.
 
 ## Usage
 
-Open any `.md`, `.markdown`, or `.mdown` file with mrkd. You can also drag files onto the Dock icon or use `File > Open`.
+Open any `.md`, `.markdown`, `.mdown`, or `.mkd` file with mrkd. You can also drag files onto the Dock icon or use `File > Open`.
 
 **Keyboard shortcuts:**
 - `Cmd +` / `Cmd -` / `Cmd 0` -- Adjust font size
@@ -63,6 +63,10 @@ cat plan.md | mrkd    # render piped markdown
 ```
 
 **Settings** (`Cmd ,`): Choose a theme, body font, font size, reading width, and code font. Import custom themes from iTerm2 `.itermcolors` or VS Code `.json` theme files. The Quick Look section shows whether Finder will use this copy of mrkd for previews, with a button to fix it, and turns the check at launch on or off.
+
+## Working on mrkd
+
+[CLAUDE.md](CLAUDE.md) is the short brief, for people as well as agents. It points to the architecture, the tests and the roadmap in `docs/`.
 
 ## License
 
