@@ -5,6 +5,7 @@ name: Test
 on:
   pull_request:
     paths:
+      - '.cargo/**'
       - '.github/workflows/**'
       - 'Package.swift'
       - 'Signing.xcconfig'
@@ -48,7 +49,7 @@ jobs:
 
       - name: Test Mermaid renderer
         if: steps.mermaid.outputs.cache-hit != 'true'
-        run: cargo test --release --locked --manifest-path rust/mermaid-shim/Cargo.toml --target aarch64-apple-darwin
+        run: cargo test --release --locked --manifest-path rust/mermaid-shim/Cargo.toml
 
       - name: Run tests
         run: scripts/test.sh
